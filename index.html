@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#7C2D12" />
+  <title>Happy Hangers – Purchase Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-alt: #F3ECE2;
+      --primary: #7C2D12;
+      --primary-hover: #63230E;
+      --primary-light: #FEF3C7;
+      --accent: #B45309;
+      --text: #1C1917;
+      --text-muted: #57534E;
+      --border: #E7E0D5;
+      --success: #15803D;
+      --success-bg: #DCFCE7;
+      --warning: #B45309;
+      --warning-bg: #FEF3C7;
+      --info: #1D4ED8;
+      --info-bg: #DBEAFE;
+      --danger: #B91C1C;
+      --danger-bg: #FEE2E2;
+      --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.06);
+      --shadow-md: 0 6px 18px rgba(28, 25, 23, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      line-height: 1.45;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #7C2D12, #B45309);
+      color: #FFF; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; box-shadow: 0 2px 6px rgba(124, 45, 18, 0.25);
+    }
+    .brand-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px; font-weight: 700; color: var(--primary);
+      margin: 0; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .brand-tagline {
+      font-size: 11px; color: var(--text-muted); margin: 2px 0 0;
+      font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .header-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .net-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--success-bg); color: var(--success);
+    }
+    .net-pill.offline { background: var(--warning-bg); color: var(--warning); }
+    .net-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .user-select {
+      border: 1px solid var(--border); background: var(--surface-alt);
+      color: var(--text); font-size: 12px; font-weight: 600;
+      padding: 6px 8px; border-radius: 9px; outline: none; cursor: pointer;
+    }
+
+    /* Container & Views */
+    .container { max-width: 980px; margin: 0 auto; padding: 14px; }
+    .view { display: none; animation: fadeIn 0.18s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .quick-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; transition: all 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #FFF; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--surface-alt); }
+    .btn-whatsapp { background: #16A34A; color: #FFF; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 14px; font-weight: 700; color: var(--text);
+      margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    .kpi-value { font-size: 19px; font-weight: 700; color: var(--text); margin: 4px 0 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); }
+
+    .progress-track {
+      width: 100%; height: 10px; background: var(--surface-alt);
+      border-radius: 999px; overflow: hidden; display: flex; margin: 8px 0;
+    }
+    .progress-committed { background: var(--primary); height: 100%; transition: width 0.3s; }
+    .progress-shortlisted { background: #D97706; height: 100%; transition: width 0.3s; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .form-grid { grid-template-columns: repeat(2, 1fr); } }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 600; color: var(--text); }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 14px; font-family: inherit;
+      background: var(--surface); color: var(--text); outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(124, 45, 18, 0.1); }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .size-chip {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-alt); font-size: 12px; font-weight: 600;
+      cursor: pointer; user-select: none;
+    }
+    .size-chip.selected { background: var(--primary); color: #FFF; border-color: var(--primary); }
+
+    .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .photo-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin-top: 10px; }
+    .photo-thumb {
+      position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+      border: 2px solid var(--border); background: var(--surface-alt);
+    }
+    .photo-thumb.cover { border-color: var(--primary); }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-del {
+      position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+      border-radius: 50%; background: rgba(28,25,23,0.75); color: #FFF;
+      border: none; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .photo-badge {
+      position: absolute; bottom: 4px; left: 4px; font-size: 10px; font-weight: 700;
+      background: var(--primary); color: #FFF; padding: 2px 6px; border-radius: 5px;
+    }
+
+    .calc-box {
+      background: var(--surface-alt); border: 1px dashed var(--accent);
+      border-radius: 12px; padding: 12px; display: grid;
+      grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 6px;
+    }
+    @media (min-width: 640px) { .calc-box { grid-template-columns: repeat(4, 1fr); } }
+    .calc-item-label { font-size: 11px; color: var(--text-muted); }
+    .calc-item-val { font-size: 15px; font-weight: 700; color: var(--primary); }
+
+    /* Catalog & Cards */
+    .filter-bar { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (min-width: 640px) { .filter-bar { grid-template-columns: 2fr repeat(4, 1fr); } }
+    .catalog-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .catalog-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 900px) { .catalog-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .prod-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column;
+    }
+    .prod-img-wrap {
+      position: relative; height: 180px; background: var(--surface-alt);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .prod-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .status-pill {
+      position: absolute; top: 8px; right: 8px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .st-Quoted { background: #F3F4F6; color: #374151; }
+    .st-Shortlisted { background: var(--warning-bg); color: var(--warning); }
+    .st-Ordered { background: var(--info-bg); color: var(--info); }
+    .st-Received { background: var(--success-bg); color: var(--success); }
+    .st-Rejected { background: var(--danger-bg); color: var(--danger); }
+
+    .sync-pill {
+      position: absolute; bottom: 8px; left: 8px; padding: 2px 7px;
+      border-radius: 6px; font-size: 10px; font-weight: 700;
+      background: rgba(255,255,255,0.92); color: var(--text);
+    }
+
+    .prod-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .prod-meta { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; }
+    .prod-title { font-size: 15px; font-weight: 700; margin: 0; color: var(--text); }
+    .prod-sub { font-size: 12px; color: var(--text-muted); }
+    .price-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--surface-alt); padding: 8px; border-radius: 9px; margin-top: 4px;
+    }
+    .price-cell-l { font-size: 10px; color: var(--text-muted); }
+    .price-cell-v { font-size: 13px; font-weight: 700; }
+    .prod-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
+    .best-badge {
+      display: inline-block; padding: 2px 6px; border-radius: 6px;
+      font-size: 10px; font-weight: 700; background: var(--success-bg); color: var(--success); margin-left: 4px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center; padding: 34px 18px; color: var(--text-muted);
+    }
+    .empty-state p { margin: 6px 0 14px; font-size: 13px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(28, 25, 23, 0.55);
+      z-index: 60; display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface); border-radius: 16px; max-width: 640px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 16px; box-shadow: var(--shadow-md);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1C1917; color: #FFF; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none;
+      transition: all 0.22s ease; z-index: 80; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(255, 255, 255, 0.98); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 2px env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; padding: 4px 2px;
+      border-radius: 8px;
+    }
+    .nav-btn.active { color: var(--primary); background: rgba(124, 45, 18, 0.07); }
+    .nav-btn svg { width: 20px; height: 20px; }
+
+    pre.code-box {
+      background: #1C1917; color: #F5F5F4; padding: 12px; border-radius: 10px;
+      font-size: 11.5px; overflow-x: auto; max-height: 260px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="brand-wrap">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V9l7.2 4.8a2 2 0 0 1 .8 1.66V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1.54a2 2 0 0 1 .8-1.66L10 9V6.73A2 2 0 0 1 9 5a2 2 0 0 1 3-1.73z"/>
+        </svg>
+      </div>
+      <div style="min-width:0;">
+        <h1 class="brand-title">Happy Hangers</h1>
+        <p class="brand-tagline">Hang your Style with Happy Price • Thrissur</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div id="net-pill" class="net-pill" title="Connection status">
+        <span class="net-dot"></span>
+        <span id="net-label">Online</span>
+      </div>
+      <select id="active-user-select" class="user-select" aria-label="Active Buyer">
+        <option value="Nikhil">Nikhil</option>
+        <option value="Nithin">Nithin</option>
+        <option value="Sanuraj">Sanuraj</option>
+        <option value="Sijeesh">Sijeesh</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="quick-bar">
+        <button class="btn btn-primary" onclick="openNewProduct()">+ Register Product</button>
+        <button class="btn btn-secondary" onclick="syncAllPending()">↻ Sync Sheets & Drive (<span id="pending-sync-count">0</span>)</button>
+        <button class="btn btn-secondary" onclick="exportCSV()">↓ Export CSV</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Merchandise Budget (INR 7,00,000)</span>
+          <span id="budget-pct-label" style="color:var(--primary);">0% Used</span>
+        </div>
+        <div class="progress-track">
+          <div id="prog-committed" class="progress-committed" style="width:0%"></div>
+          <div id="prog-shortlisted" class="progress-shortlisted" style="width:0%"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); flex-wrap:wrap; gap:6px;">
+          <span>Committed (Ordered/Received): <strong id="dash-committed" style="color:var(--text);">₹0</strong></span>
+          <span>Shortlisted Pipeline: <strong id="dash-shortlisted" style="color:var(--warning);">₹0</strong></span>
+          <span>Remaining Budget: <strong id="dash-remaining" style="color:var(--success);">₹7,00,000</strong></span>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Registered SKUs</div>
+          <div id="kpi-skus" class="kpi-value">0</div>
+          <div class="kpi-sub">Across Ladies, Gents & Kids</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Committed Spend</div>
+          <div id="kpi-committed" class="kpi-value">₹0</div>
+          <div class="kpi-sub">Ordered & Received</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg. Gross Margin</div>
+          <div id="kpi-margin" class="kpi-value">0.0%</div>
+          <div class="kpi-sub">Based on Landed Cost</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Suppliers</div>
+          <div id="kpi-suppliers" class="kpi-value">0</div>
+          <div class="kpi-sub">Saved wholesale vendors</div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="card">
+          <div class="card-title">Department Spend (Committed)</div>
+          <div id="dept-breakdown" style="font-size:13px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Procurement Status Pipeline</div>
+          <div id="status-breakdown" style="font-size:13px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Recent Market Captures</span>
+          <button class="btn btn-secondary btn-sm" onclick="switchView('catalog')">View All</button>
+        </div>
+        <div id="recent-captures"></div>
+      </div>
+    </section>
+
+    <!-- REGISTER / EDIT PRODUCT VIEW -->
+    <section id="view-register" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span id="form-heading">Register New Product</span>
+          <button id="cancel-edit-btn" class="btn btn-secondary btn-sm" style="display:none;" onclick="resetForm()">Cancel Edit</button>
+        </div>
+
+        <form id="product-form" onsubmit="saveProduct(event)">
+          <input type="hidden" id="prod-id" />
+
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Product Photos (Camera or Gallery — First photo is cover)</label>
+              <div class="photo-actions">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('camera-input').click()">📷 Capture Camera Photo</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('gallery-input').click()">🖼️ Choose from Gallery</button>
+              </div>
+              <input type="file" id="camera-input" accept="image/*" capture="environment" multiple style="display:none;" onchange="handlePhotoFiles(event.target.files)" />
+              <input type="file" id="gallery-input" accept="image/*" multiple style="display:none;" onchange="handlePhotoFiles(event.target.files)" />
+              <div id="photo-strip" class="photo-strip"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="prod-dept">Department *</label>
+              <select id="prod-dept" required>
+                <option value="Ladies">Ladies</option>
+                <option value="Gents">Gents</option>
+                <option value="Kids">Kids</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="prod-category">Category *</label>
+              <input id="prod-category" type="text" placeholder="e.g., Kurtis, Shirts, Frocks, Jeans" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-model">Model / Style Code *</label>
+              <input id="prod-model" type="text" placeholder="e.g., HH-L-204 Anarkali" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-fabric">Fabric *</label>
+              <input id="prod-fabric" type="text" placeholder="e.g., Pure Cotton, Linen, Rayon" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-colors">Colours</label>
+              <input id="prod-colors" type="text" placeholder="e.g., Maroon, Mustard, Teal" />
+            </div>
+
+            <div class="form-group">
+              <label>Sizes</label>
+              <div id="size-chips" class="chip-group"></div>
+            </div>
+
+            <div class="form-group full">
+              <label for="supplier-preset">Quick-Fill Saved Supplier</label>
+              <select id="supplier-preset" onchange="applySupplierPreset()">
+                <option value="">-- Select saved supplier (optional) --</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="sup-name">Supplier Name *</label>
+              <input id="sup-name" type="text" placeholder="Wholesale / Manufacturer Name" required />
+            </div>
+
+            <div class="form-group">
+              <label for="sup-location">Supplier Location</label>
+              <input id="sup-location" type="text" placeholder="e.g., Thrissur, Tiruppur, Surat" />
+            </div>
+
+            <div class="form-group">
+              <label for="sup-phone">Contact Number</label>
+              <input id="sup-phone" type="tel" placeholder="10-digit mobile / landline" />
+            </div>
+
+            <div class="form-group">
+              <label for="sup-whatsapp">WhatsApp Number</label>
+              <input id="sup-whatsapp" type="tel" placeholder="e.g., 919847000000" />
+            </div>
+
+            <div class="form-group">
+              <label for="price-wholesale">Wholesale Price (₹ / pc) *</label>
+              <input id="price-wholesale" type="number" step="0.01" min="0" oninput="recalcForm()" required />
+            </div>
+
+            <div class="form-group">
+              <label for="price-negotiated">Negotiated Price (₹ / pc)</label>
+              <input id="price-negotiated" type="number" step="0.01" min="0" placeholder="Defaults to Wholesale if blank" oninput="recalcForm()" />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-moq">Minimum Order Quantity (MOQ)</label>
+              <input id="prod-moq" type="number" min="1" value="1" oninput="syncQtyWithMoqIfNew()" />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-qty">Purchase Quantity (pcs) *</label>
+              <input id="prod-qty" type="number" min="1" value="10" oninput="recalcForm()" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-gst">GST (%)</label>
+              <select id="prod-gst" onchange="recalcForm()">
+                <option value="5">5% GST</option>
+                <option value="12">12% GST</option>
+                <option value="0">0% GST</option>
+                <option value="18">18% GST</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="prod-freight">Freight / Transport (₹ / pc)</label>
+              <input id="prod-freight" type="number" step="0.01" min="0" value="0" oninput="recalcForm()" />
+            </div>
+
+            <div class="form-group">
+              <label for="price-selling">Expected Selling Price (₹ / pc) *</label>
+              <input id="price-selling" type="number" step="0.01" min="0" oninput="recalcForm()" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prod-status">Product Status</label>
+              <select id="prod-status">
+                <option value="Quoted">Quoted</option>
+                <option value="Shortlisted">Shortlisted</option>
+                <option value="Ordered">Ordered</option>
+                <option value="Received">Received</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+
+            <div class="form-group full">
+              <div class="calc-box">
+                <div>
+                  <div class="calc-item-label">Landed Cost / pc</div>
+                  <div id="calc-landed" class="calc-item-val">₹0.00</div>
+                </div>
+                <div>
+                  <div class="calc-item-label">Gross Margin %</div>
+                  <div id="calc-margin" class="calc-item-val">0.0%</div>
+                </div>
+                <div>
+                  <div class="calc-item-label">Profit / pc</div>
+                  <div id="calc-profit" class="calc-item-val">₹0.00</div>
+                </div>
+                <div>
+                  <div class="calc-item-label">Total Order Cost</div>
+                  <div id="calc-total" class="calc-item-val">₹0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <label for="prod-notes">Notes</label>
+              <textarea id="prod-notes" rows="2" placeholder="Payment terms, delivery timeline, assortment details..."></textarea>
+            </div>
+
+            <div class="form-group full">
+              <button type="submit" class="btn btn-primary btn-block">Save Product</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- CATALOG GALLERY VIEW -->
+    <section id="view-catalog" class="view">
+      <div class="card">
+        <div class="filter-bar">
+          <input id="filter-search" type="search" placeholder="Search model, category, fabric, supplier..." oninput="renderCatalog()" />
+          <select id="filter-dept" onchange="renderCatalog()">
+            <option value="">All Departments</option>
+            <option value="Ladies">Ladies</option>
+            <option value="Gents">Gents</option>
+            <option value="Kids">Kids</option>
+          </select>
+          <select id="filter-status" onchange="renderCatalog()">
+            <option value="">All Statuses</option>
+            <option value="Quoted">Quoted</option>
+            <option value="Shortlisted">Shortlisted</option>
+            <option value="Ordered">Ordered</option>
+            <option value="Received">Received</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select id="filter-buyer" onchange="renderCatalog()">
+            <option value="">All Buyers</option>
+            <option value="Nikhil">Nikhil</option>
+            <option value="Nithin">Nithin</option>
+            <option value="Sanuraj">Sanuraj</option>
+            <option value="Sijeesh">Sijeesh</option>
+          </select>
+          <select id="filter-sort" onchange="renderCatalog()">
+            <option value="newest">Newest First</option>
+            <option value="landed_asc">Landed Cost: Low → High</option>
+            <option value="margin_desc">Gross Margin: High → Low</option>
+            <option value="total_desc">Order Value: High → Low</option>
+          </select>
+        </div>
+        <div id="catalog-grid" class="catalog-grid"></div>
+      </div>
+    </section>
+
+    <!-- SUPPLIER COMPARISON VIEW -->
+    <section id="view-compare" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span>Supplier Price Comparison</span>
+          <select id="compare-dept" onchange="renderCompare()" style="width:auto; padding:5px 10px; font-size:12px;">
+            <option value="">All Departments</option>
+            <option value="Ladies">Ladies</option>
+            <option value="Gents">Gents</option>
+            <option value="Kids">Kids</option>
+          </select>
+        </div>
+        <div id="compare-content"></div>
+      </div>
+    </section>
+
+    <!-- PURCHASE PLANNER & SYNC VIEW -->
+    <section id="view-planner" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span>Purchase Planner (Budget: ₹7,00,000)</span>
+          <span id="planner-budget-status" style="font-size:12px; color:var(--primary);"></span>
+        </div>
+        <div id="planner-content"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Google Sheets & Google Drive Sync</div>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
+          Connect your Google Apps Script Web App URL to sync rows to Google Sheets and upload product photos to Google Drive.
+        </p>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="gas-url">Apps Script Web App URL</label>
+          <input id="gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="quick-bar" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" onclick="saveGasUrl()">Save URL</button>
+          <button class="btn btn-secondary btn-sm" onclick="syncAllPending()">Push Pending to Sheets/Drive</button>
+          <button class="btn btn-secondary btn-sm" onclick="pullFromSheets()">Pull from Google Sheets</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportJSON()">Backup JSON</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('json-restore-input').click()">Restore JSON</button>
+          <input type="file" id="json-restore-input" accept="application/json" style="display:none;" onchange="importJSON(event)" />
+        </div>
+        <details>
+          <summary style="font-size:12px; font-weight:600; cursor:pointer; color:var(--primary);">View Google Apps Script Code (Sheets + Drive)</summary>
+          <pre id="apps-script-code" class="code-box"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Product Detail Modal -->
+  <div id="detail-modal" class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title" style="margin:0; font-size:16px;"></h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" data-view="register" onclick="openNewProduct()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>Register</span>
+    </button>
+    <button class="nav-btn" data-view="catalog" onclick="switchView('catalog')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="13" width="7" height="7" rx="1"/><rect x="14" y="13" width="7" height="7" rx="1"/></svg>
+      <span>Catalog</span>
+    </button>
+    <button class="nav-btn" data-view="compare" onclick="switchView('compare')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>Compare</span>
+    </button>
+    <button class="nav-btn" data-view="planner" onclick="switchView('planner')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Planner</span>
+    </button>
+  </nav>
+
+  <script>
+    const BUDGET_LIMIT = 700000;
+    const BUYERS = ['Nikhil', 'Nithin', 'Sanuraj', 'Sijeesh'];
+    const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size', 'Kids 2-4Y', 'Kids 5-8Y', 'Kids 9-12Y'];
+    const DB_NAME = 'HappyHangersDB';
+    const STORE_NAME = 'products';
+
+    let db = null;
+    let products = [];
+    let draftPhotos = [];
+    let selectedSizes = [];
+
+    const APPS_SCRIPT_TEMPLATE = "Use the supplied Code.gs file and deployment guide.";
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE_NAME)) {
+            d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function idbGetAll() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbPut(item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).put(item);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbDelete(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function computeMetrics(p) {
+      const baseRate = (p.negotiated && Number(p.negotiated) > 0) ? Number(p.negotiated) : Number(p.wholesale || 0);
+      const gstAmt = baseRate * (Number(p.gst || 0) / 100);
+      const freight = Number(p.freight || 0);
+      const landedCost = baseRate + gstAmt + freight;
+      const qty = Number(p.qty || 0);
+      const sellingPrice = Number(p.sellingPrice || 0);
+      const profitPerUnit = sellingPrice - landedCost;
+      const grossMargin = sellingPrice > 0 ? ((profitPerUnit / sellingPrice) * 100) : 0;
+      const totalOrderValue = landedCost * qty;
+      return { baseRate, landedCost, profitPerUnit, grossMargin, totalOrderValue };
+    }
+
+    function initBuyer() {
+      const sel = document.getElementById('active-user-select');
+      let saved = localStorage.getItem('hh_buyer') || 'Nikhil';
+      if (!BUYERS.includes(saved)) saved = 'Nikhil';
+      sel.value = saved;
+      sel.addEventListener('change', () => {
+        localStorage.setItem('hh_buyer', sel.value);
+        showToast('Active buyer: ' + sel.value);
+      });
+    }
+
+    function updateNetworkStatus() {
+      const pill = document.getElementById('net-pill');
+      const label = document.getElementById('net-label');
+      if (navigator.onLine) {
+        pill.classList.remove('offline');
+        label.textContent = 'Online';
+      } else {
+        pill.classList.add('offline');
+        label.textContent = 'Offline';
+      }
+    }
+
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === name);
+      });
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'catalog') renderCatalog();
+      if (name === 'compare') renderCompare();
+      if (name === 'planner') renderPlanner();
+    }
+
+    function renderSizeChips() {
+      const wrap = document.getElementById('size-chips');
+      wrap.innerHTML = '';
+      SIZES.forEach(sz => {
+        const chip = document.createElement('div');
+        chip.className = 'size-chip' + (selectedSizes.includes(sz) ? ' selected' : '');
+        chip.textContent = sz;
+        chip.onclick = () => {
+          if (selectedSizes.includes(sz)) {
+            selectedSizes = selectedSizes.filter(x => x !== sz);
+          } else {
+            selectedSizes.push(sz);
+          }
+          chip.classList.toggle('selected');
+        };
+        wrap.appendChild(chip);
+      });
+    }
+
+    function populateSupplierPresets() {
+      const sel = document.getElementById('supplier-preset');
+      const map = new Map();
+      products.forEach(p => {
+        if (p.supplier && !map.has(p.supplier.toLowerCase())) {
+          map.set(p.supplier.toLowerCase(), {
+            name: p.supplier,
+            location: p.location || '',
+            phone: p.phone || '',
+            whatsapp: p.whatsapp || ''
+          });
+        }
+      });
+      sel.innerHTML = '<option value="">-- Select saved supplier (optional) --</option>';
+      map.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify(v);
+        opt.textContent = `${v.name}${v.location ? ' (' + v.location + ')' : ''}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function applySupplierPreset() {
+      const val = document.getElementById('supplier-preset').value;
+      if (!val) return;
+      const v = JSON.parse(val);
+      document.getElementById('sup-name').value = v.name || '';
+      document.getElementById('sup-location').value = v.location || '';
+      document.getElementById('sup-phone').value = v.phone || '';
+      document.getElementById('sup-whatsapp').value = v.whatsapp || '';
+    }
+
+    function syncQtyWithMoqIfNew() {
+      if (!document.getElementById('prod-id').value) {
+        const moq = Number(document.getElementById('prod-moq').value || 1);
+        document.getElementById('prod-qty').value = Math.max(1, moq);
+      }
+      recalcForm();
+    }
+
+    function recalcForm() {
+      const m = computeMetrics({
+        wholesale: document.getElementById('price-wholesale').value,
+        negotiated: document.getElementById('price-negotiated').value,
+        gst: document.getElementById('prod-gst').value,
+        freight: document.getElementById('prod-freight').value,
+        qty: document.getElementById('prod-qty').value,
+        sellingPrice: document.getElementById('price-selling').value
+      });
+      document.getElementById('calc-landed').textContent = '₹' + m.landedCost.toFixed(2);
+      document.getElementById('calc-margin').textContent = m.grossMargin.toFixed(1) + '%';
+      document.getElementById('calc-profit').textContent = '₹' + m.profitPerUnit.toFixed(2);
+      document.getElementById('calc-total').textContent = formatINR(m.totalOrderValue);
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      for (const file of Array.from(fileList)) {
+        const dataUrl = await compressImage(file);
+        draftPhotos.push(dataUrl);
+      }
+      renderPhotoStrip();
+      showToast(fileList.length + ' photo(s) added');
+    }
+
+    function renderPhotoStrip() {
+      const strip = document.getElementById('photo-strip');
+      strip.innerHTML = '';
+      draftPhotos.forEach((src, idx) => {
+        const div = document.createElement('div');
+        div.className = 'photo-thumb' + (idx === 0 ? ' cover' : '');
+        div.innerHTML = `
+          <img src="${src}" alt="Garment photo ${idx + 1}" onclick="makeCover(${idx})" style="cursor:pointer;" />
+          <button type="button" class="photo-del" onclick="removePhoto(${idx})" aria-label="Remove">×</button>
+          ${idx === 0 ? '<span class="photo-badge">Cover</span>' : ''}
+        `;
+        strip.appendChild(div);
+      });
+    }
+
+    function makeCover(idx) {
+      if (idx === 0) return;
+      const [item] = draftPhotos.splice(idx, 1);
+      draftPhotos.unshift(item);
+      renderPhotoStrip();
+    }
+
+    function removePhoto(idx) {
+      draftPhotos.splice(idx, 1);
+      renderPhotoStrip();
+    }
+
+    function openNewProduct() {
+      resetForm();
+      switchView('register');
+    }
+
+    function resetForm() {
+      document.getElementById('product-form').reset();
+      document.getElementById('prod-id').value = '';
+      document.getElementById('form-heading').textContent = 'Register New Product';
+      document.getElementById('cancel-edit-btn').style.display = 'none';
+      draftPhotos = [];
+      selectedSizes = [];
+      renderSizeChips();
+      renderPhotoStrip();
+      populateSupplierPresets();
+      recalcForm();
+    }
+
+    function editProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      closeModal();
+      switchView('register');
+      document.getElementById('prod-id').value = p.id;
+      document.getElementById('form-heading').textContent = 'Edit Product (' + p.id + ')';
+      document.getElementById('cancel-edit-btn').style.display = 'inline-flex';
+      document.getElementById('prod-dept').value = p.department || 'Ladies';
+      document.getElementById('prod-category').value = p.category || '';
+      document.getElementById('prod-model').value = p.model || '';
+      document.getElementById('prod-fabric').value = p.fabric || '';
+      document.getElementById('prod-colors').value = p.colors || '';
+      document.getElementById('sup-name').value = p.supplier || '';
+      document.getElementById('sup-location').value = p.location || '';
+      document.getElementById('sup-phone').value = p.phone || '';
+      document.getElementById('sup-whatsapp').value = p.whatsapp || '';
+      document.getElementById('price-wholesale').value = p.wholesale ?? '';
+      document.getElementById('price-negotiated').value = p.negotiated ?? '';
+      document.getElementById('prod-moq').value = p.moq ?? 1;
+      document.getElementById('prod-qty').value = p.qty ?? 10;
+      document.getElementById('prod-gst').value = p.gst ?? 5;
+      document.getElementById('prod-freight').value = p.freight ?? 0;
+      document.getElementById('price-selling').value = p.sellingPrice ?? '';
+      document.getElementById('prod-status').value = p.status || 'Quoted';
+      document.getElementById('prod-notes').value = p.notes || '';
+      draftPhotos = Array.isArray(p.photos) ? [...p.photos] : [];
+      selectedSizes = Array.isArray(p.sizes) ? [...p.sizes] : [];
+      renderSizeChips();
+      renderPhotoStrip();
+      recalcForm();
+    }
+
+    async function saveProduct(e) {
+      e.preventDefault();
+      const existingId = document.getElementById('prod-id').value;
+      const existing = existingId ? products.find(x => x.id === existingId) : null;
+      const id = existingId || ('HH-' + crypto.randomUUID());
+
+      const record = {
+        id,
+        revision: existing ? (existing.revision || 0) : 0,
+        buyer: document.getElementById('active-user-select').value,
+        department: document.getElementById('prod-dept').value,
+        category: document.getElementById('prod-category').value.trim(),
+        model: document.getElementById('prod-model').value.trim(),
+        fabric: document.getElementById('prod-fabric').value.trim(),
+        colors: document.getElementById('prod-colors').value.trim(),
+        sizes: [...selectedSizes],
+        supplier: document.getElementById('sup-name').value.trim(),
+        location: document.getElementById('sup-location').value.trim(),
+        phone: document.getElementById('sup-phone').value.trim(),
+        whatsapp: document.getElementById('sup-whatsapp').value.trim(),
+        wholesale: Number(document.getElementById('price-wholesale').value || 0),
+        negotiated: Number(document.getElementById('price-negotiated').value || 0),
+        moq: Number(document.getElementById('prod-moq').value || 1),
+        qty: Number(document.getElementById('prod-qty').value || 1),
+        gst: Number(document.getElementById('prod-gst').value || 0),
+        freight: Number(document.getElementById('prod-freight').value || 0),
+        sellingPrice: Number(document.getElementById('price-selling').value || 0),
+        status: document.getElementById('prod-status').value,
+        notes: document.getElementById('prod-notes').value.trim(),
+        photos: [...draftPhotos],
+        driveUrls: existing ? (existing.driveUrls || []) : [],
+        synced: false,
+        createdAt: existing ? existing.createdAt : new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      await idbPut(record);
+      products = await idbGetAll();
+      resetForm();
+      showToast('Saved ' + record.model + ' locally');
+
+      const gasUrl = localStorage.getItem('hh_gas_url') || '';
+      if (gasUrl && navigator.onLine) {
+        syncSingleProduct(record, gasUrl).catch(err => showToast(err.message));
+      }
+      switchView('catalog');
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm('Delete this product?')) return;
+      const item=products.find(p=>p.id===id);
+      if(item && item.revision){try{await api(localStorage.getItem('hh_gas_url'),{action:'delete',product:item});}catch(err){return showToast(err.message);}}
+      await idbDelete(id);
+      products = await idbGetAll();
+      closeModal();
+      showToast('Product removed');
+      renderDashboard();
+      renderCatalog();
+      renderCompare();
+      renderPlanner();
+    }
+
+    async function quickStatusChange(id, newStatus) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      p.status = newStatus;
+      p.synced = false;
+      p.updatedAt = new Date().toISOString();
+      await idbPut(p);
+      products = await idbGetAll();
+      showToast('Status updated to ' + newStatus);
+      const gasUrl = localStorage.getItem('hh_gas_url') || '';
+      if (gasUrl && navigator.onLine) syncSingleProduct(p, gasUrl).catch(err => showToast(err.message));
+      renderDashboard();
+      renderCatalog();
+      renderPlanner();
+    }
+
+    async function quickQtyChange(id, newQty) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      p.qty = Math.max(1, Number(newQty || 1));
+      p.synced = false;
+      p.updatedAt = new Date().toISOString();
+      await idbPut(p);
+      products = await idbGetAll();
+      renderPlanner();
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const pending = products.filter(p => !p.synced).length;
+      document.getElementById('pending-sync-count').textContent = pending;
+
+      let committed = 0, shortlisted = 0, marginSum = 0, marginCount = 0;
+      const deptSpend = { Ladies: 0, Gents: 0, Kids: 0 };
+      const statusCounts = { Quoted: 0, Shortlisted: 0, Ordered: 0, Received: 0, Rejected: 0 };
+      const suppliers = new Set();
+
+      products.forEach(p => {
+        const m = computeMetrics(p);
+        statusCounts[p.status] = (statusCounts[p.status] || 0) + 1;
+        if (p.supplier) suppliers.add(p.supplier.toLowerCase());
+        if (p.sellingPrice > 0) {
+          marginSum += m.grossMargin;
+          marginCount++;
+        }
+        if (p.status === 'Ordered' || p.status === 'Received') {
+          committed += m.totalOrderValue;
+          if (deptSpend[p.department] !== undefined) deptSpend[p.department] += m.totalOrderValue;
+        } else if (p.status === 'Shortlisted') {
+          shortlisted += m.totalOrderValue;
+        }
+      });
+
+      const remaining = BUDGET_LIMIT - committed;
+      const usedPct = Math.min(100, (committed / BUDGET_LIMIT) * 100);
+      const shortPct = Math.min(100 - usedPct, (shortlisted / BUDGET_LIMIT) * 100);
+
+      document.getElementById('budget-pct-label').textContent = usedPct.toFixed(1) + '% Committed';
+      document.getElementById('prog-committed').style.width = usedPct + '%';
+      document.getElementById('prog-shortlisted').style.width = shortPct + '%';
+      document.getElementById('dash-committed').textContent = formatINR(committed);
+      document.getElementById('dash-shortlisted').textContent = formatINR(shortlisted);
+      document.getElementById('dash-remaining').textContent = formatINR(remaining);
+
+      document.getElementById('kpi-skus').textContent = products.length;
+      document.getElementById('kpi-committed').textContent = formatINR(committed);
+      document.getElementById('kpi-margin').textContent = (marginCount ? (marginSum / marginCount).toFixed(1) : '0.0') + '%';
+      document.getElementById('kpi-suppliers').textContent = suppliers.size;
+
+      document.getElementById('dept-breakdown').innerHTML = ['Ladies', 'Gents', 'Kids'].map(d => `
+        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+          <strong>${d}</strong><span>${formatINR(deptSpend[d])}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('status-breakdown').innerHTML = Object.keys(statusCounts).map(st => `
+        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+          <span class="status-pill st-${st}" style="position:static;">${st}</span>
+          <strong>${statusCounts[st]} items</strong>
+        </div>
+      `).join('');
+
+      const recent = [...products].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 4);
+      const recentEl = document.getElementById('recent-captures');
+      if (!recent.length) {
+        recentEl.innerHTML = `<div class="empty-state"><p>No products registered yet. Start capturing market quotes for Happy Hangers.</p><button class="btn btn-primary btn-sm" onclick="openNewProduct()">+ Register First Product</button></div>`;
+      } else {
+        recentEl.innerHTML = recent.map(p => {
+          const m = computeMetrics(p);
+          return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="openDetail('${p.id}')">
+            <div>
+              <strong>${escapeHTML(p.model || p.category)}</strong> <span style="font-size:11px; color:var(--text-muted);">• ${escapeHTML(p.department)} • ${escapeHTML(p.buyer)}</span><br/>
+              <span style="font-size:12px; color:var(--text-muted);">${escapeHTML(p.supplier || 'No supplier')} • Landed ${formatINR(m.landedCost)}</span>
+            </div>
+            <span class="status-pill st-${escapeHTML(p.status)}" style="position:static;">${escapeHTML(p.status)}</span>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    function renderCatalog() {
+      const q = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+      const dept = document.getElementById('filter-dept').value;
+      const status = document.getElementById('filter-status').value;
+      const buyer = document.getElementById('filter-buyer').value;
+      const sort = document.getElementById('filter-sort').value;
+
+      let list = products.filter(p => {
+        if (dept && p.department !== dept) return false;
+        if (status && p.status !== status) return false;
+        if (buyer && p.buyer !== buyer) return false;
+        if (q) {
+          const hay = [p.model, p.category, p.fabric, p.colors, p.supplier, p.location, p.id].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        const ma = computeMetrics(a), mb = computeMetrics(b);
+        if (sort === 'landed_asc') return ma.landedCost - mb.landedCost;
+        if (sort === 'margin_desc') return mb.grossMargin - ma.grossMargin;
+        if (sort === 'total_desc') return mb.totalOrderValue - ma.totalOrderValue;
+        return new Date(b.updatedAt) - new Date(a.updatedAt);
+      });
+
+      const grid = document.getElementById('catalog-grid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p>No matching products found.</p><button class="btn btn-primary btn-sm" onclick="openNewProduct()">+ Register Product</button></div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const m = computeMetrics(p);
+        const cover = (p.photos && p.photos[0]) || '';
+        const waClean = (p.whatsapp || '').replace(/\D/g, '');
+        return `
+          <article class="prod-card">
+            <div class="prod-img-wrap" onclick="openDetail('${p.id}')">
+              ${cover ? `<img src="${cover}" alt="${escapeHTML(p.model)}" />` : `<span style="font-size:12px; color:var(--text-muted);">No Photo</span>`}
+              <span class="status-pill st-${escapeHTML(p.status)}">${escapeHTML(p.status)}</span>
+              <span class="sync-pill">${p.synced ? '✓ Synced' : 'Local Only'}</span>
+            </div>
+            <div class="prod-body">
+              <div class="prod-meta">${escapeHTML(p.department)} • ${escapeHTML(p.category)} • ${escapeHTML(p.buyer)}</div>
+              <h3 class="prod-title">${escapeHTML(p.model)}</h3>
+              <div class="prod-sub">${escapeHTML(p.fabric)}${p.colors ? ' • ' + escapeHTML(p.colors) : ''}<br/>Vendor: <strong>${escapeHTML(p.supplier)}</strong>${p.location ? ' (' + escapeHTML(p.location) + ')' : ''}</div>
+              <div class="price-row">
+                <div><div class="price-cell-l">Landed</div><div class="price-cell-v">${formatINR(m.landedCost)}</div></div>
+                <div><div class="price-cell-l">Sell</div><div class="price-cell-v">${formatINR(p.sellingPrice)}</div></div>
+                <div><div class="price-cell-l">Margin</div><div class="price-cell-v" style="color:var(--success);">${m.grossMargin.toFixed(1)}%</div></div>
+              </div>
+              <div class="prod-actions">
+                <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="openDetail('${p.id}')">Details</button>
+                <button class="btn btn-secondary btn-sm" onclick="editProduct('${p.id}')">Edit</button>
+                ${waClean ? `<a class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener" href="https://wa.me/${waClean}?text=${encodeURIComponent('Hi ' + p.supplier + ', inquiry from Happy Hangers Thrissur for ' + p.model + ' (' + p.category + ').')}">WA</a>` : ''}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openDetail(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const m = computeMetrics(p);
+      document.getElementById('modal-title').textContent = `${escapeHTML(p.model)} (${p.id})`;
+      const imgs = (p.photos && p.photos.length)
+        ? `<div class="photo-strip" style="margin-bottom:12px;">${p.photos.map(src => `<div class="photo-thumb"><img src="${src}" /></div>`).join('')}</div>`
+        : '';
+
+      document.getElementById('modal-body').innerHTML = `
+        ${imgs}
+        <p style="font-size:13px; margin:0 0 10px;">
+          <strong>Department:</strong> ${escapeHTML(p.department)} | <strong>Category:</strong> ${escapeHTML(p.category)} | <strong>Buyer:</strong> ${escapeHTML(p.buyer)}<br/>
+          <strong>Fabric:</strong> ${escapeHTML(p.fabric)} | <strong>Colours:</strong> ${escapeHTML(p.colors || '-')} | <strong>Sizes:</strong> ${escapeHTML((p.sizes || []).join(', ') || '-')}<br/>
+          <strong>Supplier:</strong> ${escapeHTML(p.supplier)} (${escapeHTML(p.location || '-')}) | <strong>Phone:</strong> ${escapeHTML(p.phone || '-')} | <strong>WhatsApp:</strong> ${escapeHTML(p.whatsapp || '-')}<br/>
+          <strong>Wholesale:</strong> ${formatINR(p.wholesale)} | <strong>Negotiated:</strong> ${p.negotiated ? formatINR(p.negotiated) : '-'} | <strong>MOQ:</strong> ${escapeHTML(p.moq)} | <strong>Qty:</strong> ${escapeHTML(p.qty)}<br/>
+          <strong>GST:</strong> ${escapeHTML(p.gst)}% | <strong>Freight:</strong> ${formatINR(p.freight)}/pc | <strong>Landed:</strong> ${formatINR(m.landedCost)}/pc | <strong>Sell:</strong> ${formatINR(p.sellingPrice)}/pc | <strong>Margin:</strong> ${m.grossMargin.toFixed(1)}%<br/>
+          <strong>Total Order Value:</strong> ${formatINR(m.totalOrderValue)}
+        </p>
+        ${p.notes ? `<p style="font-size:12.5px; background:var(--surface-alt); padding:8px; border-radius:8px;">${escapeHTML(p.notes)}</p>` : ''}
+        <div class="form-group" style="margin-bottom:12px;">
+          <label>Update Status</label>
+          <select onchange="quickStatusChange('${p.id}', this.value)">
+            ${['Quoted', 'Shortlisted', 'Ordered', 'Received', 'Rejected'].map(st => `<option value="${st}" ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="editProduct('${p.id}')">Edit Product</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Delete</button>
+        </div>
+      `;
+      document.getElementById('detail-modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('detail-modal').classList.remove('open');
+    }
+
+    function renderCompare() {
+      const dept = document.getElementById('compare-dept').value;
+      const el = document.getElementById('compare-content');
+      const filtered = products.filter(p => !dept || p.department === dept);
+
+      const groups = {};
+      filtered.forEach(p => {
+        const key = `${escapeHTML(p.department)}__${(p.category || 'General').toLowerCase()}__${(p.fabric || '').toLowerCase()}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(p);
+      });
+
+      const keys = Object.keys(groups);
+      if (!keys.length) {
+        el.innerHTML = `<div class="empty-state"><p>Add products from multiple suppliers to compare landed costs, MOQs, and margins.</p></div>`;
+        return;
+      }
+
+      el.innerHTML = keys.map(k => {
+        const items = groups[k].map(p => ({ p, m: computeMetrics(p) }));
+        const minLanded = Math.min(...items.map(x => x.m.landedCost));
+        const maxMargin = Math.max(...items.map(x => x.m.grossMargin));
+        const [d, cat] = k.split('__');
+        return `
+          <div style="margin-bottom:16px;">
+            <div style="font-weight:700; font-size:13px; margin-bottom:6px; color:var(--primary);">${escapeHTML(d)} — ${escapeHTML(cat.toUpperCase())}</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Supplier</th><th>Model</th><th>MOQ</th><th>Landed/pc</th><th>Sell</th><th>Margin</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  ${items.map(({ p, m }) => `
+                    <tr>
+                      <td><strong>${escapeHTML(p.supplier)}</strong><br/><span style="font-size:11px; color:var(--text-muted);">${escapeHTML(p.location || '')}</span></td>
+                      <td>${escapeHTML(p.model)}</td>
+                      <td>${escapeHTML(p.moq)}</td>
+                      <td>${formatINR(m.landedCost)}${m.landedCost === minLanded ? '<span class="best-badge">Lowest</span>' : ''}</td>
+                      <td>${formatINR(p.sellingPrice)}</td>
+                      <td>${m.grossMargin.toFixed(1)}%${m.grossMargin === maxMargin ? '<span class="best-badge">Top</span>' : ''}</td>
+                      <td><span class="status-pill st-${escapeHTML(p.status)}" style="position:static;">${escapeHTML(p.status)}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPlanner() {
+      const el = document.getElementById('planner-content');
+      const plannedItems = products.filter(p => p.status === 'Shortlisted' || p.status === 'Ordered' || p.status === 'Received');
+      let totalPlanned = 0;
+      plannedItems.forEach(p => { totalPlanned += computeMetrics(p).totalOrderValue; });
+
+      document.getElementById('planner-budget-status').textContent =
+        `Planned/Committed: ${formatINR(totalPlanned)} / ${formatINR(BUDGET_LIMIT)}`;
+
+      if (!plannedItems.length) {
+        el.innerHTML = `<div class="empty-state"><p>Mark items as <strong>Shortlisted</strong> or <strong>Ordered</strong> to plan quantities against your ₹7,00,000 budget.</p></div>`;
+        return;
+      }
+
+      el.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item</th><th>Supplier</th><th>Landed/pc</th><th>Qty</th><th>Total</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              ${plannedItems.map(p => {
+                const m = computeMetrics(p);
+                return `
+                  <tr>
+                    <td><strong>${escapeHTML(p.model)}</strong><br/><span style="font-size:11px; color:var(--text-muted);">${escapeHTML(p.department)} • ${escapeHTML(p.category)}</span></td>
+                    <td>${escapeHTML(p.supplier)}</td>
+                    <td>${formatINR(m.landedCost)}</td>
+                    <td><input type="number" min="1" value="${escapeHTML(p.qty)}" style="width:74px; padding:5px 7px; font-size:12px;" onchange="quickQtyChange('${p.id}', this.value)" /></td>
+                    <td><strong>${formatINR(m.totalOrderValue)}</strong></td>
+                    <td>
+                      <select style="width:auto; padding:5px 7px; font-size:12px;" onchange="quickStatusChange('${p.id}', this.value)">
+                        ${['Shortlisted', 'Ordered', 'Received', 'Quoted', 'Rejected'].map(st => `<option value="${st}" ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                      </select>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function saveGasUrl() {
+      const url = document.getElementById('gas-url').value.trim();
+      localStorage.setItem('hh_gas_url', url);
+      showToast('Apps Script URL saved');
+    }
+
+    function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    async function api(url,payload){
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url||''))throw Error('Enter a valid Apps Script deployment URL');
+      const buyer=document.getElementById('active-user-select').value;
+      const key='hh_token_'+buyer; let token=sessionStorage.getItem(key);
+      if(!token){token=prompt('Enter private access token for '+buyer);if(!token)throw Error('Access token required');sessionStorage.setItem(key,token);}
+      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload,buyer,token})});
+      const data=await res.json();if(!data.ok){if(data.error==='Unauthorized')sessionStorage.removeItem(key);throw Error(data.error||'Sync failed');}return data;
+    }
+    let syncing=new Set();
+    async function syncSingleProduct(p, gasUrl) {
+      if(syncing.has(p.id))throw Error('Already syncing');syncing.add(p.id);
+      try {
+      const m = computeMetrics(p);
+      const payload = {
+        action: 'upsert',
+        product: {
+          ...p,
+          landedCost: Number(m.landedCost.toFixed(2)),
+          grossMargin: Number(m.grossMargin.toFixed(2)),
+          totalOrderValue: Number(m.totalOrderValue.toFixed(2)),
+          existingDriveUrls: p.driveUrls || []
+        }
+      };
+      const data=await api(gasUrl,payload);
+      const current=(await idbGetAll()).find(x=>x.id===p.id);
+      if(current){current.revision=data.revision;current.buyer=data.buyer;current.synced=current.updatedAt===p.updatedAt;await idbPut(current);}
+      products=await idbGetAll();renderDashboard();return true;
+      }finally{syncing.delete(p.id);}
+    }
+
+    async function syncAllPending() {
+      const gasUrl = (document.getElementById('gas-url').value || localStorage.getItem('hh_gas_url') || '').trim();
+      if (!gasUrl) {
+        switchView('planner');
+        showToast('Enter your Google Apps Script Web App URL first');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('You are offline — items remain saved locally');
+        return;
+      }
+      const unsynced = products.filter(p => !p.synced);
+      if (!unsynced.length) {
+        showToast('All items are already synced');
+        return;
+      }
+      let okCount = 0;
+      for (const item of unsynced) {
+        try {
+          await syncSingleProduct(item, gasUrl);
+          okCount++;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      renderDashboard();
+      renderCatalog();
+      showToast(`Synced ${okCount} of ${unsynced.length} item(s)`);
+    }
+
+    async function pullFromSheets() {
+      const gasUrl = (document.getElementById('gas-url').value || localStorage.getItem('hh_gas_url') || '').trim();
+      if (!gasUrl) return showToast('Enter Apps Script URL first');
+      if (!navigator.onLine) return showToast('Offline — cannot pull from Sheets');
+      try {
+        const data=await api(gasUrl,{action:'pull'});
+        const local=await idbGetAll();const remoteIds=new Set(data.records.map(p=>p.id));
+        for(const item of data.records){const existing=local.find(p=>p.id===item.id);if(existing&&!existing.synced)continue;await idbPut({...item,synced:true});}
+        for(const item of local){if(item.synced&&!remoteIds.has(item.id))await idbDelete(item.id);}
+        products = await idbGetAll();
+        renderDashboard();
+        renderCatalog();
+        renderCompare();
+        renderPlanner();
+        showToast('Pulled latest rows from Google Sheets');
+      } catch (e) {
+        showToast('Pull error: ' + e.message);
+      }
+    }
+
+    function exportCSV() {
+      const headers = [
+        'ID','Buyer','Department','Category','Model','Fabric','Colors','Sizes',
+        'Supplier','Location','Phone','WhatsApp','Wholesale','Negotiated','MOQ','Qty',
+        'GST','Freight','LandedCost','SellingPrice','GrossMarginPct','TotalOrderValue','Status','Notes'
+      ];
+      const rows = products.map(p => {
+        const m = computeMetrics(p);
+        return [
+          p.id, p.buyer, p.department, p.category, p.model, p.fabric, p.colors, (p.sizes || []).join('; '),
+          p.supplier, p.location, p.phone, p.whatsapp, p.wholesale, p.negotiated, p.moq, p.qty,
+          p.gst, p.freight, m.landedCost.toFixed(2), p.sellingPrice, m.grossMargin.toFixed(1),
+          m.totalOrderValue.toFixed(0), p.status, (p.notes || '').replace(/\n/g, ' ')
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `happy-hangers-purchase-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), products }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `happy-hangers-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    async function importJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const list = Array.isArray(data.products) ? data.products : (Array.isArray(data) ? data : []);
+        for (const item of list) {
+          if (item && /^HH-[A-Za-z0-9-]{1,80}$/.test(item.id) && (!item.photos || item.photos.every(x=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)))) await idbPut({...item,synced:false});
+        }
+        products = await idbGetAll();
+        renderDashboard();
+        renderCatalog();
+        renderCompare();
+        renderPlanner();
+        showToast(`Restored ${list.length} item(s)`);
+      } catch (err) {
+        showToast('Invalid backup file');
+      }
+    }
+
+    (async function init() {
+      initBuyer();
+      updateNetworkStatus();
+      window.addEventListener('online', () => { updateNetworkStatus(); syncAllPending(); });
+      window.addEventListener('offline', updateNetworkStatus);
+
+      document.getElementById('apps-script-code').textContent = APPS_SCRIPT_TEMPLATE;
+      const savedUrl = localStorage.getItem('hh_gas_url') || '';
+      document.getElementById('gas-url').value = savedUrl;
+
+      renderSizeChips();
+      recalcForm();
+
+      db = await openDB();
+      products = await idbGetAll();
+      populateSupplierPresets();
+      renderDashboard();
+    })();
+  </script>
+</body>
+</html>
