@@ -416,7 +416,7 @@
 
             <div class="form-group">
               <label for="prod-dept">Department *</label>
-              <select id="prod-dept" required>
+              <select id="prod-dept" required onchange="updateCategories()">
                 <option value="Ladies">Ladies</option>
                 <option value="Gents">Gents</option>
                 <option value="Kids">Kids</option>
@@ -425,7 +425,13 @@
 
             <div class="form-group">
               <label for="prod-category">Category *</label>
-              <input id="prod-category" type="text" placeholder="e.g., Kurtis, Shirts, Frocks, Jeans" required />
+              <select id="prod-category" required onchange="updatePlanItems()"></select>
+              <input id="custom-category" placeholder="Custom category" hidden />
+            </div>
+            <div class="form-group">
+              <label for="prod-plan">Predefined product type</label>
+              <select id="prod-plan" onchange="showPlanDetails(true)"></select>
+              <div id="plan-details" style="font-size:12px"></div>
             </div>
 
             <div class="form-group">
@@ -620,7 +626,7 @@
           <span>Purchase Planner (Budget: ₹7,00,000)</span>
           <span id="planner-budget-status" style="font-size:12px; color:var(--primary);"></span>
         </div>
-        <div id="planner-content"></div>
+        <div id="planner-content"></div><div id="plan-progress"></div>
       </div>
 
       <div class="card">
@@ -635,6 +641,7 @@
         <div class="quick-bar" style="margin-bottom:10px;">
           <button class="btn btn-primary btn-sm" onclick="saveGasUrl()">Save URL</button>
           <button class="btn btn-secondary btn-sm" onclick="syncAllPending()">Push Pending to Sheets/Drive</button>
+          <button class="btn btn-secondary btn-sm" onclick="refreshPlan()">Refresh purchase plan</button>
           <button class="btn btn-secondary btn-sm" onclick="pullFromSheets()">Pull from Google Sheets</button>
           <button class="btn btn-secondary btn-sm" onclick="exportJSON()">Backup JSON</button>
           <button class="btn btn-secondary btn-sm" onclick="document.getElementById('json-restore-input').click()">Restore JSON</button>
@@ -699,6 +706,42 @@
     let selectedSizes = [];
 
     const APPS_SCRIPT_TEMPLATE = "Use the supplied Code.gs file and deployment guide.";
+
+
+    const DEFAULT_PLAN = [["LK01", "Ladies", "Daily kurtis", "Straight cotton printed kurti", "Cotton / cotton blend", "Floral, geometric, block print", "S–XXL", 140, 300], ["LK02", "Ladies", "Daily kurtis", "Rayon A-line kurti", "Rayon", "Pastel, maroon, navy, olive", "S–XXL", 110, 330], ["LK03", "Ladies", "Daily kurtis", "Straight office-wear kurti", "Cotton / rayon", "Solid, minimal print", "S–XXL", 75, 350], ["LK04", "Ladies", "Daily kurtis", "Short kurti / tunic", "Cotton / rayon", "Printed, solid", "S–XXL", 60, 280], ["LC01", "Ladies", "Churidar and co-ord sets", "2-piece straight kurta + pant", "Cotton / rayon", "Solid + printed combinations", "S–XXL", 70, 580], ["LC02", "Ladies", "Churidar and co-ord sets", "3-piece kurta + pant + dupatta", "Cotton / rayon mix", "Floral, subtle prints", "S–XXL", 50, 720], ["LC03", "Ladies", "Churidar and co-ord sets", "Printed top + pant co-ord", "Cotton / rayon", "Floral, geometric, pastel", "S–XXL", 60, 550], ["LC04", "Ladies", "Churidar and co-ord sets", "Shirt + pant co-ord", "Rayon / cotton blend", "Black, beige, wine, olive", "S–XXL", 45, 620], ["LT01", "Ladies", "Tops and T-shirts", "Printed casual tops", "Rayon / cotton", "Floral, abstract", "S–XXL", 70, 230], ["LT02", "Ladies", "Tops and T-shirts", "Solid / peplum tops", "Cotton / rayon", "Solid, pastel", "S–XXL", 55, 250], ["LT03", "Ladies", "Tops and T-shirts", "Basic cotton T-shirts", "Cotton", "White, black, grey, pastel", "S–XXL", 70, 170], ["LT04", "Ladies", "Tops and T-shirts", "Oversized / graphic T-shirts", "Cotton blend", "Graphic, minimal print", "S–XXL", 40, 220], ["LB01", "Ladies", "Bottomwear", "Cotton leggings", "Cotton stretch", "Black, navy, maroon, grey", "M–XXL", 155, 125], ["LB02", "Ladies", "Bottomwear", "Ankle leggings", "Cotton stretch", "Black, navy, skin, grey", "M–XXL", 95, 140], ["LB03", "Ladies", "Bottomwear", "Palazzo", "Rayon / cotton", "Black, beige, olive, prints", "M–XXL", 70, 230], ["LB04", "Ladies", "Bottomwear", "Wide-leg pants", "Cotton / rayon", "Black, beige, olive", "M–XXL", 45, 280], ["LN01", "Ladies", "Nightwear", "Printed cotton nighties", "Cotton", "Floral, small prints", "M–XXL", 85, 260], ["LN02", "Ladies", "Nightwear", "Top + pant night suit", "Cotton", "Printed, pastel", "M–XXL", 70, 350], ["LI01", "Ladies", "Innerwear", "Regular cotton bras", "Cotton blend", "Basic colours", "32B–38B*", 110, 145], ["LI02", "Ladies", "Innerwear", "Padded / T-shirt bras", "Microfiber / cotton blend", "Black, nude, white", "32B–38B*", 70, 190], ["LI03", "Ladies", "Innerwear", "Cotton panties", "Cotton", "Assorted basics", "M–XXL", 240, 45], ["LI04", "Ladies", "Innerwear", "Camisoles / slips", "Cotton blend", "White, black, skin", "M–XXL", 85, 85], ["LI05", "Ladies", "Innerwear", "Basic bralettes", "Cotton blend", "Black, white, assorted", "M–XXL", 40, 160], ["GM01", "Gents", "Track pants", "Regular track pants", "Polyester / cotton blend", "Black, navy, grey", "M–XXL", 90, 240], ["GM02", "Gents", "Shorts", "Cotton casual shorts", "Cotton / knit", "Black, navy, olive", "M–XXL", 75, 150], ["GM03", "Gents", "Shorts", "Sports / gym shorts", "Dry-fit / mesh", "Black, grey, navy", "M–XXL", 65, 160], ["GM04", "Gents", "T-shirts", "Dry-fit gym T-shirts", "Polyester dry-fit", "Black, white, navy, red", "S–XXL", 75, 170], ["GM05", "Gents", "T-shirts", "Basic cotton T-shirts", "Cotton", "Black, white, grey, maroon", "S–XXL", 75, 170], ["GM06", "Gents", "T-shirts", "Oversized graphic T-shirts", "Cotton blend", "Graphic, neutral shades", "M–XXL", 35, 210], ["GM07", "Gents", "Innerwear", "Cotton sleeveless vests", "Cotton", "White, grey", "M–XXL", 85, 75], ["GM08", "Gents", "Nightwear", "Lounge shorts / nightwear sets", "Cotton blend", "Assorted prints", "M–XXL", 40, 230], ["GM09", "Gents", "Innerwear", "Briefs / boxers", "Cotton blend", "Black, grey, navy, white", "M–XXL", 150, 65], ["KB01", "Kids", "T-shirts", "Boys cotton T-shirts", "Cotton", "Cartoon, sports, solids", "2–12 yrs", 100, 125], ["KG01", "Kids", "Tops", "Girls T-shirts / tops", "Cotton / blend", "Floral, character, solids", "2–12 yrs", 100, 135], ["KB02", "Kids", "Shorts", "Boys casual shorts", "Cotton / knit", "Navy, black, prints", "2–10 yrs", 75, 110], ["KG02", "Kids", "Bottomwear", "Girls leggings", "Cotton stretch", "Black, navy, pink", "2–12 yrs", 75, 110], ["KB03", "Kids", "Co-ord sets", "Boys co-ord sets", "Cotton / knit", "Sports, colour-block", "2–10 yrs", 65, 260], ["KG03", "Kids", "Co-ord sets", "Girls co-ord sets", "Cotton / rayon", "Floral, pastel, prints", "2–10 yrs", 65, 280], ["KG04", "Kids", "Frocks", "Girls casual frocks", "Cotton / blend", "Floral, casual prints", "2–10 yrs", 65, 290], ["KK01", "Kids", "Nightwear", "Boys & girls nightwear sets", "Cotton", "Cartoon, simple prints", "2–12 yrs", 65, 220], ["KK02", "Kids", "Track pants", "Track pants / joggers", "Cotton blend", "Navy, black, grey", "2–12 yrs", 65, 160], ["KK03", "Kids", "Innerwear", "Kids innerwear / vests", "Cotton", "White, assorted basics", "2–12 yrs", 90, 65]];
+    let purchasePlan=DEFAULT_PLAN, planSource='Bundled plan (refresh for latest)';
+    function optionsFor(el,items,selected){el.replaceChildren();for(const [value,label] of items){const o=new Option(label,value);el.add(o);}if(items.some(x=>x[0]===selected))el.value=selected;}
+    function updateCategories(category='',planId=''){
+      const dept=document.getElementById('prod-dept').value;
+      const cats=[...new Set(purchasePlan.filter(r=>r[1]===dept).map(r=>r[2]))];
+      const custom=category&&!cats.includes(category);
+      optionsFor(document.getElementById('prod-category'),[['','Select category'],...cats.map(c=>[c,c]),['__custom__','Other / Custom category']],custom?'__custom__':category);
+      document.getElementById('custom-category').value=custom?category:'';
+      updatePlanItems(planId);
+    }
+    function updatePlanItems(planId=''){
+      const dept=document.getElementById('prod-dept').value, cat=document.getElementById('prod-category').value;
+      const custom=document.getElementById('custom-category');custom.hidden=cat!=='__custom__';custom.required=!custom.hidden;
+      const rows=purchasePlan.filter(r=>r[1]===dept&&r[2]===cat);
+      optionsFor(document.getElementById('prod-plan'),[['','Custom / unlinked product'],...rows.map(r=>[r[0],r[3]])],planId);
+      showPlanDetails(false);
+    }
+    function showPlanDetails(fill){
+      const r=purchasePlan.find(r=>r[0]===document.getElementById('prod-plan').value);
+      document.getElementById('plan-details').textContent=r?`Target: ${r[7]} pcs • ${formatINR(r[8])}/pc • ${r[6]}`:'';
+      if(r&&fill){for(const [id,v] of [['prod-model',r[3]],['prod-fabric',r[4]]]){const el=document.getElementById(id);if(!el.value)el.value=v;}}
+    }
+    async function refreshPlan(){
+      try{const url=localStorage.getItem('hh_gas_url');const data=await api(url,{action:'plan'});
+      const cat=document.getElementById('prod-category').value, custom=document.getElementById('custom-category').value, id=document.getElementById('prod-plan').value;
+      purchasePlan=data.plan;planSource='Google Sheets • '+new Date().toLocaleString();
+      localStorage.setItem('hh_plan_cache',JSON.stringify(purchasePlan));updateCategories(cat==='__custom__'?custom:cat,id);renderPlanProgress();showToast('Purchase plan refreshed');
+      }catch(e){showToast('Plan refresh failed: '+e.message);}
+    }
+    function renderPlanProgress(){
+      const el=document.getElementById('plan-progress');
+      el.innerHTML=`<h3>Predefined purchase plan</h3><p>${escapeHTML(planSource)}</p><div class="table-wrap"><table><thead><tr><th>Item</th><th>Target qty</th><th>Target rate</th><th>Ordered / received</th><th>Remaining</th></tr></thead><tbody>${purchasePlan.map(r=>{const qty=products.filter(p=>p.planId===r[0]&&['Ordered','Received'].includes(p.status)).reduce((n,p)=>n+Number(p.qty||0),0);return `<tr><td>${escapeHTML(r[1])} / ${escapeHTML(r[3])}</td><td>${r[7]}</td><td>${formatINR(r[8])}</td><td>${qty}</td><td>${Math.max(0,r[7]-qty)}</td></tr>`}).join('')}</tbody></table></div>`;
+    }
 
     function openDB() {
       return new Promise((resolve, reject) => {
@@ -942,6 +985,7 @@
 
     function resetForm() {
       document.getElementById('product-form').reset();
+      updateCategories();
       document.getElementById('prod-id').value = '';
       document.getElementById('form-heading').textContent = 'Register New Product';
       document.getElementById('cancel-edit-btn').style.display = 'none';
@@ -962,7 +1006,7 @@
       document.getElementById('form-heading').textContent = 'Edit Product (' + p.id + ')';
       document.getElementById('cancel-edit-btn').style.display = 'inline-flex';
       document.getElementById('prod-dept').value = p.department || 'Ladies';
-      document.getElementById('prod-category').value = p.category || '';
+      updateCategories(p.category || '',p.planId || '');
       document.getElementById('prod-model').value = p.model || '';
       document.getElementById('prod-fabric').value = p.fabric || '';
       document.getElementById('prod-colors').value = p.colors || '';
@@ -997,7 +1041,8 @@
         revision: existing ? (existing.revision || 0) : 0,
         buyer: document.getElementById('active-user-select').value,
         department: document.getElementById('prod-dept').value,
-        category: document.getElementById('prod-category').value.trim(),
+        category: (document.getElementById('prod-category').value==='__custom__'?document.getElementById('custom-category').value:document.getElementById('prod-category').value).trim(),
+        planId: document.getElementById('prod-plan').value,
         model: document.getElementById('prod-model').value.trim(),
         fabric: document.getElementById('prod-fabric').value.trim(),
         colors: document.getElementById('prod-colors').value.trim(),
@@ -1301,6 +1346,7 @@
     }
 
     function renderPlanner() {
+      renderPlanProgress();
       const el = document.getElementById('planner-content');
       const plannedItems = products.filter(p => p.status === 'Shortlisted' || p.status === 'Ordered' || p.status === 'Received');
       let totalPlanned = 0;
@@ -1426,6 +1472,7 @@
         renderCompare();
         renderPlanner();
         showToast('Pulled latest rows from Google Sheets');
+        await refreshPlan();
       } catch (e) {
         showToast('Pull error: ' + e.message);
       }
@@ -1483,6 +1530,8 @@
     }
 
     (async function init() {
+      try{const cached=JSON.parse(localStorage.getItem("hh_plan_cache"));if(Array.isArray(cached)){purchasePlan=cached;planSource="Cached plan (refresh for latest)";}}catch(_){}
+      updateCategories();
       initBuyer();
       updateNetworkStatus();
       window.addEventListener('online', () => { updateNetworkStatus(); syncAllPending(); });
