@@ -960,9 +960,9 @@
         const div = document.createElement('div');
         div.className = 'photo-thumb' + (idx === 0 ? ' cover' : '');
         div.innerHTML = `
-          <img src="${src}" alt="Garment photo ${idx + 1}" onclick="makeCover(${idx})" style="cursor:pointer;" />
+          <img src="${src}" alt="Garment photo ${idx + 1}" onclick="openPhotoViewer(draftPhotos, ${idx}, 'Draft photos')" style="cursor:zoom-in;" />
           <button type="button" class="photo-del" onclick="removePhoto(${idx})" aria-label="Remove">×</button>
-          ${idx === 0 ? '<span class="photo-badge">Cover</span>' : ''}
+          ${idx === 0 ? '<span class="photo-badge">Cover</span>' : `<button type="button" class="photo-badge" style="border:0;cursor:pointer" onclick="makeCover(${idx})">Set cover</button>`}
         `;
         strip.appendChild(div);
       });
@@ -1234,7 +1234,7 @@
         const waClean = (p.whatsapp || '').replace(/\D/g, '');
         return `
           <article class="prod-card">
-            <div class="prod-img-wrap" onclick="openDetail('${p.id}')">
+            <div class="prod-img-wrap" onclick="${cover ? `openProductPhotos('${p.id}',0)` : `openDetail('${p.id}')`}">
               ${cover ? `<img src="${cover}" alt="${escapeHTML(p.model)}" />` : `<span style="font-size:12px; color:var(--text-muted);">No Photo</span>`}
               <span class="status-pill st-${escapeHTML(p.status)}">${escapeHTML(p.status)}</span>
               <span class="sync-pill">${p.synced ? '✓ Synced' : 'Local Only'}</span>
@@ -1265,7 +1265,7 @@
       const m = computeMetrics(p);
       document.getElementById('modal-title').textContent = `${escapeHTML(p.model)} (${p.id})`;
       const imgs = (p.photos && p.photos.length)
-        ? `<div class="photo-strip" style="margin-bottom:12px;">${p.photos.map(src => `<div class="photo-thumb"><img src="${src}" /></div>`).join('')}</div>`
+        ? `<div class="photo-strip" style="margin-bottom:12px;">${p.photos.map((src,i) => `<button type="button" class="photo-thumb" style="padding:0;cursor:zoom-in" aria-label="Enlarge photo ${i+1}" onclick="openProductPhotos('${p.id}',${i})"><img src="${src}" alt="Product photo ${i+1}" /></button>`).join('')}</div>`
         : '';
 
       document.getElementById('modal-body').innerHTML = `
@@ -1417,7 +1417,7 @@
         document.body.classList.remove('hh-locked');await autoSync();
       }catch(e){credential='';document.getElementById('login-status').textContent=e.message;}
     }
-    function logoutGoogle(){if(cycleRunning||syncing.size)return showToast('Wait for synchronization to finish');if(products.some(p=>!p.synced)&&!confirm('Unsynced products remain on this device. Sign out anyway?'))return;credential='';signedUser=null;google.accounts.id.disableAutoSelect();document.body.classList.add('hh-locked');document.getElementById('login-status').textContent='Signed out';}
+    function logoutGoogle(){closePhotoViewer();if(cycleRunning||syncing.size)return showToast('Wait for synchronization to finish');if(products.some(p=>!p.synced)&&!confirm('Unsynced products remain on this device. Sign out anyway?'))return;credential='';signedUser=null;google.accounts.id.disableAutoSelect();document.body.classList.add('hh-locked');document.getElementById('login-status').textContent='Signed out';}
     async function autoSync(){
       if(!signedUser||!credential||!navigator.onLine||cycleRunning||syncing.size)return;
       cycleRunning=true;status('Synchronizing…');
@@ -1579,5 +1579,31 @@
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync();});
     })();
   </script>
+
+<style>
+#hh-photo-viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#111;color:white;z-index:99999;box-sizing:border-box}
+#hh-photo-viewer[open]{display:flex;flex-direction:column} #hh-photo-viewer::backdrop{background:#111}
+.hh-pv-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;flex-wrap:wrap;background:#222} .hh-pv-bar button{background:#383838;color:white;border:1px solid #777;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;font-size:16px} .hh-pv-bar button:disabled{opacity:.35}
+#hh-pv-stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:safe center;justify-content:safe center;overscroll-behavior:contain} #hh-pv-img{display:block;object-fit:contain;flex:none;max-width:100%;max-height:100%;cursor:zoom-in} #hh-pv-title{flex:1;min-width:80px;overflow-wrap:anywhere} .prod-img-wrap img{cursor:zoom-in}
+</style>
+<dialog id="hh-photo-viewer" aria-label="Product photo viewer">
+<div class="hh-pv-bar"><strong id="hh-pv-title"></strong><span id="hh-pv-count"></span><button type="button" onclick="closePhotoViewer()" aria-label="Close photo viewer">✕</button></div>
+<div id="hh-pv-stage"><img id="hh-pv-img" alt="Enlarged product photo" onclick="photoZoom(pvZoom===1?2:1,true)"></div>
+<div class="hh-pv-bar"><button id="hh-pv-prev" onclick="photoStep(-1)" aria-label="Previous photo">‹</button><button onclick="photoZoom(-0.5)" aria-label="Zoom out">−</button><button id="hh-pv-reset" onclick="photoZoom(1,true)">100%</button><button onclick="photoZoom(0.5)" aria-label="Zoom in">+</button><button id="hh-pv-next" onclick="photoStep(1)" aria-label="Next photo">›</button></div>
+</dialog>
+<script>
+let pvPhotos=[],pvIndex=0,pvZoom=1,pvFocus=null;
+const pvDialog=document.getElementById('hh-photo-viewer'),pvStage=document.getElementById('hh-pv-stage'),pvImg=document.getElementById('hh-pv-img');
+function openProductPhotos(id,index){const p=products.find(x=>x.id===id);if(p)openPhotoViewer(p.photos,index,p.model);}
+function openPhotoViewer(photos,index,title){if(!Array.isArray(photos)||!photos.length)return;pvPhotos=photos.slice();pvIndex=Math.max(0,Math.min(index,pvPhotos.length-1));pvFocus=document.activeElement;document.getElementById('hh-pv-title').textContent=title||'Product photos';if(!pvDialog.open)pvDialog.showModal();photoRender();}
+function photoRender(){pvZoom=1;pvImg.src=pvPhotos[pvIndex];document.getElementById('hh-pv-count').textContent=(pvIndex+1)+' / '+pvPhotos.length;document.getElementById('hh-pv-prev').disabled=pvIndex===0;document.getElementById('hh-pv-next').disabled=pvIndex===pvPhotos.length-1;photoZoom(1,true);}
+function photoStep(delta){const next=pvIndex+delta;if(next>=0&&next<pvPhotos.length){pvIndex=next;photoRender();}}
+function photoZoom(value,absolute=false){pvZoom=Math.max(1,Math.min(4,absolute?value:pvZoom+value));const ratio=Math.min(pvStage.clientWidth/(pvImg.naturalWidth||1),pvStage.clientHeight/(pvImg.naturalHeight||1));pvImg.style.maxWidth='none';pvImg.style.maxHeight='none';pvImg.style.width=Math.round((pvImg.naturalWidth||1)*ratio*pvZoom)+'px';pvImg.style.height=Math.round((pvImg.naturalHeight||1)*ratio*pvZoom)+'px';pvImg.style.cursor=pvZoom===1?'zoom-in':'zoom-out';document.getElementById('hh-pv-reset').textContent=Math.round(pvZoom*100)+'%';if(pvZoom===1){pvStage.scrollLeft=0;pvStage.scrollTop=0;}}
+pvImg.addEventListener('load',()=>photoZoom(pvZoom,true));window.addEventListener('resize',()=>{if(pvDialog.open)photoZoom(pvZoom,true)});
+function closePhotoViewer(){if(pvDialog.open)pvDialog.close();}
+pvDialog.addEventListener('close',()=>{pvPhotos=[];pvImg.removeAttribute('src');if(pvFocus&&pvFocus.isConnected)pvFocus.focus();});
+pvDialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();photoStep(-1)}if(e.key==='ArrowRight'){e.preventDefault();photoStep(1)}});
+let pvTouch=null;pvStage.addEventListener('touchstart',e=>{pvTouch=pvZoom===1&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});pvStage.addEventListener('touchend',e=>{if(!pvTouch||pvZoom!==1)return;const t=e.changedTouches[0],dx=t.clientX-pvTouch[0],dy=t.clientY-pvTouch[1];pvTouch=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)photoStep(dx<0?1:-1)},{passive:true});
+</script>
 </body>
 </html>
