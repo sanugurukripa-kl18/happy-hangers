@@ -294,7 +294,11 @@
     }
   </style>
 </head>
-<body>
+<body class="hh-locked">
+<style>body.hh-locked > :not(#hh-login):not(script):not(style){display:none!important} #hh-login{display:none} body.hh-locked #hh-login{display:flex;min-height:100dvh;align-items:center;justify-content:center;padding:20px} #hh-login .card{width:100%;max-width:390px;text-align:center} </style>
+<div id="hh-login"><div class="card"><h2>Happy Hangers</h2><p>Hang your Style with Happy Price</p><h3>Welcome back</h3><p>Sign in with your authorized Google account.</p><div id="google-button"></div><p id="login-status" role="status">Loading sign-in…</p></div></div>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Top Header -->
   <header class="app-header">
     <div class="brand-wrap">
@@ -320,6 +324,7 @@
         <option value="Sanuraj">Sanuraj</option>
         <option value="Sijeesh">Sijeesh</option>
       </select>
+      <button class="btn btn-secondary btn-sm" onclick="logoutGoogle()">Sign out</button>
     </div>
   </header>
 
@@ -328,7 +333,7 @@
     <section id="view-dashboard" class="view active">
       <div class="quick-bar">
         <button class="btn btn-primary" onclick="openNewProduct()">+ Register Product</button>
-        <button class="btn btn-secondary" onclick="syncAllPending()">↻ Sync Sheets & Drive (<span id="pending-sync-count">0</span>)</button>
+        <button class="btn btn-secondary" onclick="autoSync()">↻ Sync Sheets & Drive (<span id="pending-sync-count">0</span>)</button>
         <button class="btn btn-secondary" onclick="exportCSV()">↓ Export CSV</button>
       </div>
 
@@ -632,25 +637,22 @@
       <div class="card">
         <div class="card-title">Google Sheets & Google Drive Sync</div>
         <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
-          Connect your Google Apps Script Web App URL to sync rows to Google Sheets and upload product photos to Google Drive.
+          Products and purchase plan synchronize automatically while signed in. <span id="auto-status" role="status">Waiting for sign-in</span>
         </p>
-        <div class="form-group" style="margin-bottom:10px;">
+        <div hidden>
           <label for="gas-url">Apps Script Web App URL</label>
           <input id="gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
         </div>
         <div class="quick-bar" style="margin-bottom:10px;">
-          <button class="btn btn-primary btn-sm" onclick="saveGasUrl()">Save URL</button>
-          <button class="btn btn-secondary btn-sm" onclick="syncAllPending()">Push Pending to Sheets/Drive</button>
+          
+          <button class="btn btn-secondary btn-sm" onclick="autoSync()">Push Pending to Sheets/Drive</button>
           <button class="btn btn-secondary btn-sm" onclick="refreshPlan()">Refresh purchase plan</button>
-          <button class="btn btn-secondary btn-sm" onclick="pullFromSheets()">Pull from Google Sheets</button>
+          <button class="btn btn-secondary btn-sm" onclick="autoSync()">Pull from Google Sheets</button>
           <button class="btn btn-secondary btn-sm" onclick="exportJSON()">Backup JSON</button>
           <button class="btn btn-secondary btn-sm" onclick="document.getElementById('json-restore-input').click()">Restore JSON</button>
           <input type="file" id="json-restore-input" accept="application/json" style="display:none;" onchange="importJSON(event)" />
         </div>
-        <details>
-          <summary style="font-size:12px; font-weight:600; cursor:pointer; color:var(--primary);">View Google Apps Script Code (Sheets + Drive)</summary>
-          <pre id="apps-script-code" class="code-box"></pre>
-        </details>
+
       </div>
     </section>
   </main>
@@ -1074,12 +1076,13 @@
 
       const gasUrl = localStorage.getItem('hh_gas_url') || '';
       if (gasUrl && navigator.onLine) {
-        syncSingleProduct(record, gasUrl).catch(err => showToast(err.message));
+        autoSync();
       }
       switchView('catalog');
     }
 
     async function deleteProduct(id) {
+      if(cycleRunning||syncing.size)return showToast('Wait for synchronization to finish');
       if (!confirm('Delete this product?')) return;
       const item=products.find(p=>p.id===id);
       if(item && item.revision){try{await api(localStorage.getItem('hh_gas_url'),{action:'delete',product:item});}catch(err){return showToast(err.message);}}
@@ -1103,7 +1106,7 @@
       products = await idbGetAll();
       showToast('Status updated to ' + newStatus);
       const gasUrl = localStorage.getItem('hh_gas_url') || '';
-      if (gasUrl && navigator.onLine) syncSingleProduct(p, gasUrl).catch(err => showToast(err.message));
+      if (gasUrl && navigator.onLine) autoSync();
       renderDashboard();
       renderCatalog();
       renderPlanner();
@@ -1397,13 +1400,37 @@
     }
 
     function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    let credential='', signedUser=null, cycleRunning=false, ready=false;
+    const config=window.HH_CONFIG||{};
+    function status(msg){document.getElementById('auto-status').textContent=msg;}
     async function api(url,payload){
-      if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url||''))throw Error('Enter a valid Apps Script deployment URL');
-      const buyer=document.getElementById('active-user-select').value;
-      const key='hh_token_'+buyer; let token=sessionStorage.getItem(key);
-      if(!token){token=prompt('Enter private access token for '+buyer);if(!token)throw Error('Access token required');sessionStorage.setItem(key,token);}
-      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload,buyer,token})});
-      const data=await res.json();if(!data.ok){if(data.error==='Unauthorized')sessionStorage.removeItem(key);throw Error(data.error||'Sync failed');}return data;
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(config.backend||''))throw Error('Administrator must configure backend');
+      if(!credential)throw Error('Sign in first');
+      const res=await fetch(config.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload,credential})});
+      const data=await res.json();if(!data.ok){if(data.error==='Unauthorized'){credential='';signedUser=null;document.body.classList.add('hh-locked');document.getElementById('login-status').textContent='Session expired or access denied. Sign in again.';}throw Error(data.error||'Sync failed');}return data;
+    }
+    async function googleLogin(response){
+      if(!ready)return;
+      credential=response.credential;
+      try{const data=await api(config.backend,{action:'login'});signedUser=data.user;
+        const sel=document.getElementById('active-user-select');sel.value=signedUser.buyer;sel.disabled=true;
+        document.body.classList.remove('hh-locked');await autoSync();
+      }catch(e){credential='';document.getElementById('login-status').textContent=e.message;}
+    }
+    function logoutGoogle(){if(cycleRunning||syncing.size)return showToast('Wait for synchronization to finish');if(products.some(p=>!p.synced)&&!confirm('Unsynced products remain on this device. Sign out anyway?'))return;credential='';signedUser=null;google.accounts.id.disableAutoSelect();document.body.classList.add('hh-locked');document.getElementById('login-status').textContent='Signed out';}
+    async function autoSync(){
+      if(!signedUser||!credential||!navigator.onLine||cycleRunning||syncing.size)return;
+      cycleRunning=true;status('Synchronizing…');
+      try{for(const p of await idbGetAll()){if(!p.synced){if(!p.revision&&p.buyer!==signedUser.buyer)throw Error('Pending local product belongs to another buyer; sign in as that buyer');await syncSingleProduct(p,config.backend);}}
+        await pullFromSheets(true);status('Last synced: '+new Date().toLocaleTimeString());
+      }catch(e){status('Sync failed: '+e.message);}finally{cycleRunning=false;}
+    }
+    function startGoogle(){
+      if(!config.clientId||!config.backend||config.clientId.includes('REPLACE')){document.getElementById('login-status').textContent='Administrator configuration required (config.js).';return;}
+      if(!window.google?.accounts?.id){setTimeout(startGoogle,500);return;}
+      google.accounts.id.initialize({client_id:config.clientId,callback:googleLogin,auto_select:false});
+      google.accounts.id.renderButton(document.getElementById('google-button'),{theme:'outline',size:'large',text:'continue_with'});
+      document.getElementById('login-status').textContent='';
     }
     let syncing=new Set();
     async function syncSingleProduct(p, gasUrl) {
@@ -1457,15 +1484,15 @@
       showToast(`Synced ${okCount} of ${unsynced.length} item(s)`);
     }
 
-    async function pullFromSheets() {
+    async function pullFromSheets(strict=false) {
       const gasUrl = (document.getElementById('gas-url').value || localStorage.getItem('hh_gas_url') || '').trim();
       if (!gasUrl) return showToast('Enter Apps Script URL first');
       if (!navigator.onLine) return showToast('Offline — cannot pull from Sheets');
       try {
         const data=await api(gasUrl,{action:'pull'});
         const local=await idbGetAll();const remoteIds=new Set(data.records.map(p=>p.id));
-        for(const item of data.records){const existing=local.find(p=>p.id===item.id);if(existing&&!existing.synced)continue;await idbPut({...item,synced:true});}
-        for(const item of local){if(item.synced&&!remoteIds.has(item.id))await idbDelete(item.id);}
+        for(const item of data.records){const existing=(await idbGetAll()).find(p=>p.id===item.id);if(existing&&!existing.synced)continue;await idbPut({...item,synced:true});}
+        for(const item of local){if(item.synced&&!remoteIds.has(item.id)){const latest=(await idbGetAll()).find(p=>p.id===item.id);if(latest&&latest.synced&&latest.updatedAt===item.updatedAt)await idbDelete(item.id);}}
         products = await idbGetAll();
         renderDashboard();
         renderCatalog();
@@ -1474,7 +1501,7 @@
         showToast('Pulled latest rows from Google Sheets');
         await refreshPlan();
       } catch (e) {
-        showToast('Pull error: ' + e.message);
+        if(strict)throw e;showToast('Pull error: ' + e.message);
       }
     }
 
@@ -1534,11 +1561,11 @@
       updateCategories();
       initBuyer();
       updateNetworkStatus();
-      window.addEventListener('online', () => { updateNetworkStatus(); syncAllPending(); });
+      window.addEventListener('online', () => { updateNetworkStatus(); autoSync(); });
       window.addEventListener('offline', updateNetworkStatus);
 
-      document.getElementById('apps-script-code').textContent = APPS_SCRIPT_TEMPLATE;
-      const savedUrl = localStorage.getItem('hh_gas_url') || '';
+      
+      const savedUrl = config.backend || ''; localStorage.setItem('hh_gas_url',savedUrl);
       document.getElementById('gas-url').value = savedUrl;
 
       renderSizeChips();
@@ -1548,6 +1575,8 @@
       products = await idbGetAll();
       populateSupplierPresets();
       renderDashboard();
+      ready=true;startGoogle();setInterval(autoSync,60000);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync();});
     })();
   </script>
 </body>
